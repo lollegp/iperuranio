@@ -1,16 +1,16 @@
-# <img src="logo.png" width="44" height="44" alt=""> iperuranio
+# <img src="https://raw.githubusercontent.com/lollegp/iperuranio/5b8441c113dd729e1a164788b02169e59b82f789/logo.png" width="44" height="44" alt=""> iperuranio
 
 **Shared memory for teams that build with coding agents.** Your team already shares the code through Git. The reason for a change can still live in one developer’s chat. With iperuranio, a developer can review that decision, commit it alongside the code and make it discoverable from a teammate’s next agent session.
 
 [Website and interactive demo](https://lollegp.github.io/iperuranio/) · [Installation guide](https://lollegp.github.io/iperuranio/guide/) · [Try it](#try-it) · [Agent skill](#use-iperuranio-as-an-agent-skill) · [Privacy](#what-leaves-the-chat) · [Benchmark](#search-benchmark)
 
-![iperuranio. A single red triangle floats above overlapping impressions in blue and graphite, evoking the ideal Form and its material instances.](docs/images/social-preview.jpg)
+![iperuranio. A single red triangle floats above overlapping impressions in blue and graphite, evoking the ideal Form and its material instances.](https://raw.githubusercontent.com/lollegp/iperuranio/5b8441c113dd729e1a164788b02169e59b82f789/docs/images/social-preview.jpg)
 
 ## How the team shares memory
 
 Every developer can contribute to the team’s iperuranio archive, one reviewed decision at a time. Ada’s conversations about caching, Sam’s about checkout and Jo’s about rendering all add to the history that travels with the branch.
 
-![Ada, Sam and Jo each contribute reviewed records from private agent chats to the same iperuranio archive in Git. All three can ask their own agent about another developer’s decisions, reasons and rejected alternatives.](docs/images/team-memory.jpg)
+![Ada, Sam and Jo each contribute reviewed records from private agent chats to the same iperuranio archive in Git. All three can ask their own agent about another developer’s decisions, reasons and rejected alternatives.](https://raw.githubusercontent.com/lollegp/iperuranio/5b8441c113dd729e1a164788b02169e59b82f789/docs/images/team-memory.jpg)
 
 Take Sam’s checkout decision. After a timeout, a payment might already have succeeded. Sam and his agent considered retrying every request, then decided to require an idempotency key to avoid a duplicate charge. His reviewed record preserves all three pieces: **what they chose, why, and what they ruled out**.
 
@@ -123,11 +123,11 @@ In the sample project, the answer spans two tickets:
 
 A search for the **old ticket** returns its rationale and a `supersededBy` ID. Follow that ID to read the second decision. This demo uses actual CLI results from a temporary checkout, condensed for readability.
 
-![CLI walkthrough. Search ABC-1234 to find the ten-minute decision. Follow its supersededBy ID to see why ABC-1250 reduced the timeout to five minutes.](docs/images/cache-walkthrough.gif)
+![CLI walkthrough. Search ABC-1234 to find the ten-minute decision. Follow its supersededBy ID to see why ABC-1250 reduced the timeout to five minutes.](https://raw.githubusercontent.com/lollegp/iperuranio/5b8441c113dd729e1a164788b02169e59b82f789/docs/images/cache-walkthrough.gif)
 
 ## What leaves the chat?
 
-![Default workflow from private draft to developer review to a Markdown file shared through Git.](docs/images/decision-flow.jpg)
+![Default workflow from private draft to developer review to a Markdown file shared through Git.](https://raw.githubusercontent.com/lollegp/iperuranio/5b8441c113dd729e1a164788b02169e59b82f789/docs/images/decision-flow.jpg)
 
 Hooks look for decision-related text during a conversation, so you can close a chat without remembering a final save command. On the next session, iperuranio can replay unread entries if the host retained a supported transcript. Capture depends on the events the host delivers and currently handles messages up to 12,000 characters.
 
@@ -139,7 +139,7 @@ In a checkout with **1,000 synthetic decisions**, a lookup for `ABC-1234` return
 
 Lexical search ranked the intended record first for five of seven queries with a known target. A broad search for `cache` found three other cache decisions. The phrase `freshness window` missed entirely. An eighth query for an unknown symbol correctly returned an empty result.
 
-![CLI output tokens and retrieval outcomes for eight queries. Five found the target using 54 to 74 tokens. The generic cache query missed in 177 tokens.](docs/images/search-benchmark.png)
+![CLI output tokens and retrieval outcomes for eight queries. Five found the target using 54 to 74 tokens. The generic cache query missed in 177 tokens.](https://raw.githubusercontent.com/lollegp/iperuranio/5b8441c113dd729e1a164788b02169e59b82f789/docs/images/search-benchmark.png)
 
 <details>
 <summary>Timings, archive sizes and reproduction steps</summary>
