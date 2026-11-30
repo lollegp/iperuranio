@@ -18,10 +18,10 @@ Weeks later, Ada can ask her agent why checkout needs that key. Jo can ask which
 
 ## Try it
 
-From a Git project with Node 24+ and a POSIX shell:
+Install the [runtime from npm](https://www.npmjs.com/package/iperuranio) for search, capture and review. Run these commands from a Git project with Node.js 24+ and a POSIX shell:
 
 ```sh
-npm install --save-dev github:lollegp/iperuranio
+npm install --save-dev iperuranio
 npx --no-install iperuranio init
 ```
 
@@ -88,7 +88,7 @@ Use the pending ID returned by search. Once the authorized change is complete an
 
 ## Use iperuranio as an agent skill
 
-Install the [iperuranio skill](skills/iperuranio/SKILL.md) directly from GitHub. Run this in your project and select the coding agent that should use it:
+The [iperuranio skill on skills.sh](https://skills.sh/lollegp/iperuranio/iperuranio) teaches agents how to find decisions and hand work to a teammate. Run the installer in your project and select your coding agent:
 
 ```sh
 npx skills add lollegp/iperuranio --skill iperuranio

@@ -72,8 +72,8 @@
     <article class="prose">
       <section id="skill" aria-labelledby="skill-heading">
         <h2 id="skill-heading">Install the agent skill</h2>
-        <p>From the root of your Git project, run the installer and choose your coding agent.</p>
-        <pre><code>npx skills add https://github.com/lollegp/iperuranio.git --skill iperuranio</code></pre>
+        <p>Use the <a href="https://skills.sh/lollegp/iperuranio/iperuranio">iperuranio skill on skills.sh</a> to teach your agent the decision workflow. Run the installer from your Git project and choose your agent.</p>
+        <pre><code>npx skills add lollegp/iperuranio --skill iperuranio</code></pre>
         <p>To try it on a branch with reviewed decisions, give your agent a ticket and a question.</p>
         <blockquote>Use iperuranio to find the decision for ABC-1234. Give the reviewer the record ID, its rationale and the files they should check.</blockquote>
         <p>For a manual install, <a href="https://raw.githubusercontent.com/lollegp/iperuranio/main/skills/iperuranio/SKILL.md">open the skill file</a> and save it as <code>.agents/skills/iperuranio/SKILL.md</code> in a project that supports that directory. The <a href="https://github.com/lollegp/iperuranio/archive/refs/heads/main.zip">project ZIP</a> includes the skill, CLI and source.</p>
@@ -82,8 +82,8 @@
 
       <section id="runtime" aria-labelledby="runtime-heading">
         <h2 id="runtime-heading">Install the project runtime</h2>
-        <p>You need Git, Node.js 24 or later, npm and a POSIX shell. In the project root, install the development dependency and enroll this checkout.</p>
-        <pre><code>npm install --save-dev git+https://github.com/lollegp/iperuranio.git
+        <p>You need Git, Node.js 24 or later, npm and a POSIX shell. In the project root, install <a href="https://www.npmjs.com/package/iperuranio">iperuranio from npm</a> as a development dependency and enroll this checkout.</p>
+        <pre><code>npm install --save-dev iperuranio
 npx --no-install iperuranio init
 npx --no-install iperuranio doctor</code></pre>
         <p>Plain <code>init</code> adds the workflow to <code>AGENTS.md</code> and prints a local MCP launcher. For supported host hooks, run <code>init</code> with your agent’s identifier, such as <code>npx --no-install iperuranio init codex</code>. Each teammate enrolls their own checkout. Inspect the generated project files, reload the agent and approve its project hooks.</p>
