@@ -1,0 +1,10 @@
+{
+  "name": "iperuranio",
+  "version": "0.1.1",
+  "description": "Find a team's recorded technical decisions, verify rationale against the current branch, and hand off work between coding agents.",
+  "author": {
+    "name": "lollegp"
+  },
+  "homepage": "https://lollegp.github.io/iperuranio/",
+  "repository": "https://github.com/lollegp/iperuranio"
+}
