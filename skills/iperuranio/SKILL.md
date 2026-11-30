@@ -1,6 +1,6 @@
 ---
 name: iperuranio
-description: Use reviewed project decisions to explain existing code, evaluate a proposed change, or hand off work between coding agents. Capture rationale and rejected alternatives as private review candidates.
+description: Use reviewed project decisions to explain existing code, evaluate a proposed change, or hand off work between coding agents. Capture rationale and rejected alternatives as pending summaries. Publish verified decisions when the checkout permits it and the user authorized the work.
 ---
 
 # iperuranio
@@ -16,4 +16,4 @@ Open matching records with `memory_explain` or CLI `show`. Follow replacements w
 - Agree who stages each candidate so parallel agents do not submit the same conclusion. Use `memory_save` or `save --stdin` with English `text`, optional `reason`, `source` and `ticket`. Preserve quantities, conditions and uncertainty. Record proposals as `kind: proposal`; use `supersedes` only for a documented replacement.
 - At handoff, use `kind: handoff` for the goal, decisions, alternatives, affected files, branch or commit, checks run, open issues and next action. The receiving agent can use `memory_get_handoff` or CLI `search` and check the references before resuming.
 
-Keep credentials, personal data and raw chats out of candidates. Only the developer reviews and publishes free text. Candidate IDs are private to the checkout; share reviewed record IDs after the record reaches the recipient through Git. Without the runtime or MCP, deliver a concise handoff in the current conversation and leave the archive untouched.
+Keep credentials, personal data and raw chats out of candidates. Save concise English summaries during work. With shared pending enabled, Git can carry pending IDs to another checkout. Treat pending results as unverified. When the user approved implementation beforehand and you have completed and verified that exact change, save its decision and call memory_publish or CLI publish ID if enabled. Never promote speculative or unrelated work. Otherwise leave the candidate for human review. Share files through the normal Git workflow. Without the runtime or MCP, deliver a concise handoff in the current conversation and leave the archive untouched.

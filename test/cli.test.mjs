@@ -126,3 +126,38 @@ test('separable technical statement survives a credential in the original prompt
   assert.ok(data.includes('2 a 10'));
   assert.ok(!data.includes('syntheticTestValue'));
 });
+
+test('a teammate can publish a shared decision only after local enrollment', t => {
+  const author = fixture(t);
+  author.run(['init', '--shared-pending', 'yes']);
+  const item = author.run(['save', 'Keep successful responses for five minutes.', '--ticket', 'ABC-1234']);
+  assert.equal(author.run(['search', 'ABC-1234']).matches[0].status, 'pending');
+  const peer = fixture(t);
+  fs.cpSync(path.join(author.cwd, '.iperuranio'), path.join(peer.cwd, '.iperuranio'), {recursive: true});
+  peer.run(['init']);
+  assert.deepEqual(peer.run(['pending']).ids, [item.id]);
+  peer.run(['publish', item.id], '', false);
+  peer.run(['init', '--agent-publish', 'yes']);
+  const record = peer.run(['publish', item.id]);
+  assert.deepEqual(peer.run(['publish', item.id]), record);
+  assert.deepEqual(peer.run(['pending']).ids, []);
+  assert.equal(peer.run(['search', 'ABC-1234']).matches[0].id, record.id);
+  assert.equal(peer.run(['save', 'token=FAKE_CREDENTIAL']).status, 'blocked');
+});
+
+test('MCP publication is explicitly enabled, promotes proposals and leaves raw hook messages private', t => {
+  const {cwd, run} = fixture(t);
+  const message = JSON.stringify({cwd, role: 'user', text: 'We decided to measure latency before changing the defaults.'});
+  run(['init', 'team-agent', '--shared-pending', 'yes', '--agent-publish', 'yes']);
+  run(['hook', 'team-agent', 'message'], message);
+  assert.equal(run(['pending']).ids.length, 1);
+  assert.deepEqual(run(['search', 'latency']).matches, []);
+  const call = (name, args) => run(['mcp'], JSON.stringify({jsonrpc: '2.0', id: 1, method: 'tools/call', params: {name, arguments: args}}));
+  const saved = JSON.parse(call('memory_save', {kind: 'proposal', text: 'Use bounded retries.', reason: 'Avoid retry storms.'}).result.content[0].text);
+  run(['init', 'team-agent', '--agent-publish', 'no']);
+  assert.ok(call('memory_publish', {id: saved.id}).error);
+  run(['init', 'team-agent', '--agent-publish', 'yes']);
+  const published = JSON.parse(call('memory_publish', {id: saved.id}).result.content[0].text);
+  assert.match(run(['show', published.id]).body, /kind: decision/);
+  assert.equal(run(['pending']).ids.length, 1);
+});

@@ -30,7 +30,7 @@ Plain `init` installs the runtime in the project and adds a memory workflow to `
 | Agent capability | Setup | What works |
 | --- | --- | --- |
 | Run shell commands | `iperuranio init` or `iperuranio init my-agent`. Point the agent at `AGENTS.md` if it uses a different instructions file. | Search, read history, stage decisions and handoffs through the project CLI. |
-| Launch a local stdio MCP server | Register the `command` and `args` in the `mcp` object printed by init as the server named `iperuranio`. Keep that machine-specific descriptor in the client's local settings. | All six memory tools. The launcher stays bound to the chosen checkout even if the IDE starts it elsewhere. |
+| Launch a local stdio MCP server | Register the `command` and `args` in the `mcp` object printed by init as the server named `iperuranio`. Keep that machine-specific descriptor in the client's local settings. | Memory tools, including publication when enabled. The launcher stays bound to the chosen checkout even if the IDE starts it elsewhere. |
 | Installed hook adapter | Run `iperuranio init AGENT`, choosing `cursor`, `gemini-cli`, `codex`, `claude-code` or `copilot-cli`. Inspect the generated settings, restart the client and enable project trust. | Project MCP setup, skill and automatic capture on supported events. |
 | Read repository files only | Open the reviewed Markdown under `.iperuranio/decisions/` in the checkout. | Read shared decisions directly. |
 
@@ -64,6 +64,27 @@ npx --no-install iperuranio search ABC-1234
 Replace `CANDIDATE_ID` with the ID from `save`. Check the English Markdown and type `PUBLISH` to write it to `.iperuranio/decisions/`. Commit and push the reviewed file with your next change so teammates can find it too.
 
 </details>
+
+## Shared pending decisions and agent publication
+
+Interactive `init` offers two choices. Both start off. To configure them without a prompt:
+
+```sh
+npx --no-install iperuranio init codex --shared-pending yes --agent-publish yes
+```
+
+The first setting belongs to the project. Structured English summaries from agents or verified local extraction are stored as candidate JSON in the configured archive’s `pending/` directory. Commit and push them with the implementation. After pulling, teammates can list them with `pending`, find them in `search` (marked `pending`), inspect them with `show ID`, and run `review ID`. Raw conversation fragments and existing private drafts stay outside Git. Shared summaries are visible to Git readers before human review. The credential filter cannot detect all confidential details.
+
+The second setting belongs to this checkout. For work authorized before implementation, the agent stages a structured summary during development. Once it verifies that exact change, it calls `publish CANDIDATE_ID` or MCP `memory_publish`. A decision or proposal becomes a published Markdown decision. Include that file and the removal of the shared pending file in the same Git commit. Iperuranio does not commit or push automatically. Run init again with either option set to `no` to disable it for future operations.
+
+For example, a developer stages a summary for ABC-1250 and commits the pending file with their unfinished change. A colleague pulls the branch and runs:
+
+```sh
+npx --no-install iperuranio search ABC-1250
+npx --no-install iperuranio show CANDIDATE_ID
+```
+
+Use the pending ID returned by search. Once the authorized change is complete and verified, an enabled agent can run `npx --no-install iperuranio publish CANDIDATE_ID`. The command returns the published record ID for the next handoff.
 
 ## Use iperuranio as an agent skill
 
@@ -110,7 +131,7 @@ A search for the **old ticket** returns its rationale and a `supersededBy` ID. F
 
 Hooks look for decision-related text during a conversation, so you can close a chat without remembering a final save command. On the next session, iperuranio can replay unread entries if the host retained a supported transcript. Capture depends on the events the host delivers and currently handles messages up to 12,000 characters.
 
-Drafts live outside Git, under `~/.local/state/iperuranio/<checkout-hash>/`. They can contain sensitive material. The original transcript follows the coding agent’s own retention settings. Filters catch common credential formats and email addresses; the reviewer checks names, confidential details and whether the wording still reflects the discussion. Anyone with read access to the repository can read a committed record. Terminal approval assumes a trusted local user.
+By default, drafts live outside Git, under `~/.local/state/iperuranio/<checkout-hash>/`. They can contain sensitive material. The original transcript follows the coding agent’s own retention settings. Filters catch common credential formats and email addresses; the reviewer checks names, confidential details and whether the wording still reflects the discussion. Anyone with read access to the repository can read a committed record. Terminal approval assumes a trusted local user.
 
 ## Search benchmark
 
@@ -155,11 +176,12 @@ Use these commands through `npx --no-install iperuranio` or the project-local `n
 | Inspect a decision and its history | `show RECORD_ID` and `history RECORD_ID` |
 | Record why an alternative was discarded | `forget "Use a 30-minute cache" --reason "Updates stayed stale too long."` |
 | Replace an earlier choice | `save "Reduce max-age to 5 minutes." --supersedes RECORD_ID` |
+| Publish previously authorized, verified work from an enabled checkout | `publish CANDIDATE_ID` |
 | Return to an unfinished review | `pending` and `review CANDIDATE_ID` |
 
 Agents can search, save candidates, retrieve handoffs and challenge a decision through the local MCP server. Scripts can pass JSON to `save --stdin` with fields such as `text`, `reason`, `source` and `ticket`. An empty result means the search found no matching record in this checkout.
 
-To change the archive location, pass `--history-dir docs/memory` on first initialization. One opt-in rule, `--auto-cache`, writes a record automatically for an explicit user sentence matching “Decision: change max-age from 2 to 10 minutes” or its Italian equivalent with integer values. Enable it only when that fact is suitable for everyone who can read the repository. Other free text requires review.
+To change the archive location, pass `--history-dir docs/memory` on first initialization. One opt-in rule, `--auto-cache`, writes a record automatically for an explicit user sentence matching “Decision: change max-age from 2 to 10 minutes” or its Italian equivalent with integer values. Enable it only when that fact is suitable for everyone who can read the repository. Other free text stays pending until human review or explicit agent publication.
 
 </details>
 

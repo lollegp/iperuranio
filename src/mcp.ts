@@ -1,9 +1,9 @@
 import {createInterface} from 'node:readline';
-import {records, search, draft, fail} from './core.ts';
+import {records, search, draft, fail, publish, config, loadPending, render, pendingIds} from './core.ts';
 
 const definitions = [
   ['memory_search', 'Search project decisions', {query: 'string'}, ['query']],
-  ['memory_save', 'Stage an English candidate for human review', {
+  ['memory_save', 'Stage a concise English summary as pending', {
     text: 'string',
     reason: 'string',
     ticket: 'string',
@@ -11,6 +11,7 @@ const definitions = [
     kind: 'string',
     supersedes: 'string'
   }, ['text']],
+  ['memory_publish', 'Publish a completed decision whose implementation was authorized beforehand', {id: 'string'}, ['id']],
   ['memory_explain', 'Read the evidence for a decision', {id: 'string'}, ['id']],
   ['memory_get_history', 'Follow linked records', {id: 'string'}, ['id']],
   ['memory_get_handoff', 'Search project handoffs', {query: 'string'}, ['query']],
@@ -23,6 +24,7 @@ const definitions = [
 
 export function invoke(root: string, name: string, a: any) {
   if (name === 'memory_search') return search(root, a.query);
+  if (name === 'memory_publish') return publish(root, a.id);
   if (name === 'memory_save') return draft(root, a);
   if (name === 'memory_challenge') return draft(root, {
     text: a.text,
@@ -33,6 +35,10 @@ export function invoke(root: string, name: string, a: any) {
   if (name === 'memory_get_handoff') return search(root, a.query, '', '', 'handoff');
   const all = records(root);
   const r = all.find(x => x.id === a.id);
+  if (!r && name === 'memory_explain' && pendingIds(config(root).pending).includes(a.id)) {
+    const {data} = loadPending(root, a.id);
+    return {id: a.id, status: 'pending', body: render(data)};
+  }
   if (!r) fail('Unknown record');
   if (name === 'memory_explain') return r;
   if (name !== 'memory_get_history') fail('Unknown tool');
@@ -59,12 +65,12 @@ export async function serve(root: string) {
       if (m.method === 'initialize') result = {
         protocolVersion: '2025-06-18',
         capabilities: {tools: {}},
-        instructions: 'Search project decisions before related edits. Open relevant records to check rationale and sources. Stage English candidates during the turn. Only a developer approves publication.',
+        instructions: 'Search project decisions before related edits. Open relevant records to check rationale and sources. Stage English candidates during the turn. Use memory_publish only for verified work authorized before implementation when enabled.',
         serverInfo: {name: 'iperuranio', version: '0.1.0'}
       };
       else if (m.method === 'ping') result = {};
       else if (m.method === 'tools/list') result = {
-        tools: definitions.map(([name, description, props, required]) => ({
+        tools: definitions.filter(([name]) => name !== 'memory_publish' || config(root).local.agentPublish === true).map(([name, description, props, required]) => ({
           name,
           description,
           inputSchema: {

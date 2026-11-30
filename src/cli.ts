@@ -8,7 +8,6 @@ import {parseArgs} from 'node:util';
 import {createInterface} from 'node:readline/promises';
 import {
   rootOf,
-  inside,
   state,
   config,
   read,
@@ -19,12 +18,15 @@ import {
   render,
   search,
   fail,
-  sensitive
+  sensitive,
+  pendingIds,
+  loadPending,
+  publish
 } from './core.ts';
 import {init, hook, installSkill} from './adapter.ts';
 import {serve, invoke} from './mcp.ts';
 
-const help = 'iperuranio skill install [agent-id]\niperuranio init [agent-id] [--history-dir DIR] [--auto-cache]\nsearch QUERY [--ticket ID] [--file PATH] [--json] | show ID | history ID\nsave TEXT [--supersedes ID] | forget TEXT --reason WHY [--id ID] | save/forget --stdin\npending | review ID | doctor | mcp [--project DIR] | hook AGENT message';
+const help = 'iperuranio skill install [agent-id]\niperuranio init [agent-id] [--history-dir DIR] [--auto-cache] [--shared-pending yes|no] [--agent-publish yes|no]\nsearch QUERY [--ticket ID] [--file PATH] [--json] | show ID | history ID\nsave TEXT [--supersedes ID] | forget TEXT --reason WHY [--id ID] | save/forget --stdin\npending | publish ID | review ID | doctor | mcp [--project DIR] | hook AGENT message';
 
 async function main() {
   const [cmd, ...args] = process.argv.slice(2);
@@ -37,6 +39,8 @@ async function main() {
       project: {type: 'string'},
       'model-port': {type: 'string'},
       'history-dir': {type: 'string'},
+      'shared-pending': {type: 'string'},
+      'agent-publish': {type: 'string'},
       'auto-cache': {type: 'boolean'},
       ticket: {type: 'string'},
       file: {type: 'string'},
@@ -54,12 +58,27 @@ async function main() {
     return installSkill(root, p[1]);
   }
   if (cmd === 'init' && p.length > 1) fail('Expected one agent identifier');
-  if (cmd === 'init') return init(root, p[0], v['history-dir'], v['auto-cache'], v['model-port'] === undefined ? undefined : Number(v['model-port']));
+  if (cmd === 'init') {
+    const terminal = process.stdin.isTTY && process.stdout.isTTY ? createInterface({input: process.stdin, output: process.stdout}) : undefined;
+    async function choice(value: string | undefined, prompt: string) {
+      const answer = value ?? (terminal ? (await terminal.question(prompt + ' [yes/no, Enter keeps current or defaults to no]: ')).trim().toLowerCase() : '');
+      if (!answer) return undefined;
+      if (answer === 'yes' || answer === 'no') return answer === 'yes';
+      fail('Expected yes or no');
+    }
+    try {
+      const shared = await choice(v['shared-pending'], 'Share new structured pending summaries through this project?');
+      const publishEnabled = await choice(v['agent-publish'], 'Allow agents in this checkout to publish previously authorized, completed decisions?');
+      return init(root, p[0], v['history-dir'], v['auto-cache'], v['model-port'] === undefined ? undefined : Number(v['model-port']), shared, publishEnabled);
+    } finally {
+      terminal?.close();
+    }
+  }
   // A teammate may pull project hooks before enrolling their own checkout.
   if (cmd === 'hook' && !fs.existsSync(path.join(state(root), 'enabled.json'))) {
     return p[0] === 'cursor' && p[1] === 'beforeSubmitPrompt' ? {continue: true} : {};
   }
-  const {archive, local} = config(root);
+  const {pending, sharedPending, local} = config(root);
   if (cmd === 'hook') {
     const result = hook(root, p[0], p[1], JSON.parse(fs.readFileSync(0, 'utf8')));
     if (local.modelPort && fs.existsSync(path.join(state(root), 'extract'))) {
@@ -108,7 +127,7 @@ async function main() {
     agents: local.agents,
     history: local.history,
     records: records(root).length,
-    autoCache: local.autoCache,
+    autoCache: local.autoCache, sharedPending, agentPublish: local.agentPublish === true,
     hostTrust: 'check in client'
   };
   if (cmd === 'search') {
@@ -139,18 +158,17 @@ async function main() {
     return draft(root, data);
   }
   const dir = path.join(state(root), 'drafts');
-  if (cmd === 'pending') return {ids: fs.existsSync(dir) ? fs.readdirSync(dir).filter(x => x.endsWith('.json')).map(x => x.slice(0, -5)) : []};
+  if (cmd === 'pending') return {ids: [...new Set([...pendingIds(dir), ...pendingIds(pending)])]};
+  if (cmd === 'publish') return publish(root, p[0]);
   if (cmd === 'review') {
     if (!process.stdin.isTTY || !process.stdout.isTTY) fail('Interactive terminal required');
     const id = p[0];
-    if (!/^[a-f0-9]{24}$/.test(id)) fail('Invalid ID');
-    const f = inside(dir, id + '.json');
-    const data = read(f);
+    const {data} = loadPending(root, id);
     const rl = createInterface({input: process.stdin, output: process.stdout});
     try {
       const proofs = path.join(state(root), 'evidence', id);
       if (fs.existsSync(proofs)) for (const n of fs.readdirSync(proofs)) console.log('Private source segment', JSON.stringify(read(path.join(proofs, n)).text));
-      console.log('Private candidate\n' + render(data));
+      console.log('Pending candidate\n' + render(data));
       const edit = await rl.question('English replacement for the text (Enter to keep): ');
       if (edit) data.text = edit;
       if (data.reason) {
@@ -160,12 +178,8 @@ async function main() {
       const body = render(data);
       if (sensitive(body)) fail('Sensitive content detected');
       console.log(body);
-      if (await rl.question('Verified English, fidelity, evidence and privacy for all repository readers? Type PUBLISH: ') !== 'PUBLISH') return {status: 'private'};
-      const recordId = hash(body);
-      put(inside(archive, recordId + '.md'), body, true);
-      put(path.join(state(root), 'reviewed', id + '.json'), JSON.stringify({id: recordId}));
-      fs.unlinkSync(f);
-      return {status: 'saved', id: recordId};
+      if (await rl.question('Verified English, fidelity, evidence and privacy for all repository readers? Type PUBLISH: ') !== 'PUBLISH') return {status: 'needs_review'};
+      return publish(root, id, data);
     } finally {
       rl.close();
     }

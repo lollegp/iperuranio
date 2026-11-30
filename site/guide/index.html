@@ -65,6 +65,7 @@
         <strong>In this guide</strong>
         <a href="#skill">Agent skill</a>
         <a href="#runtime">Project runtime</a>
+        <a href="#shared-pending">Team handoff</a>
         <a href="#first-decision">First decision</a>
         <a href="#faq">Questions</a>
       </nav>
@@ -86,7 +87,18 @@
 npx --no-install iperuranio init
 npx --no-install iperuranio doctor</code></pre>
         <p>Plain <code>init</code> adds the workflow to <code>AGENTS.md</code> and prints a local MCP launcher. For supported host hooks, run <code>init</code> with your agent’s identifier, such as <code>npx --no-install iperuranio init codex</code>. Each teammate enrolls their own checkout. Inspect the generated project files, reload the agent and approve its project hooks.</p>
+
         <p>Supported adapter IDs are <code>codex</code>, <code>claude-code</code>, <code>copilot-cli</code>, <code>cursor</code> and <code>gemini-cli</code>. An agent that can execute shell commands can use the CLI directly.</p>
+      </section>
+
+      <section id="shared-pending" aria-labelledby="handoff-heading">
+        <h2 id="handoff-heading">Hand off unfinished work</h2>
+        <p>Interactive <code>init</code> offers two independent choices. Both start off. To enable both from a script, run this in the project root.</p>
+        <pre><code>npx --no-install iperuranio init --shared-pending yes --agent-publish yes</code></pre>
+        <p><strong>Shared pending summaries apply to the project.</strong> New structured summaries go into <code>.iperuranio/pending/</code> by default. If you close the chat, a saved summary survives. Commit and push it so a colleague can pull it, run <code>pending</code>, and inspect it with <code>show CANDIDATE_ID</code>. Search labels these results as pending. Anyone with repository access can read a committed summary before review.</p>
+        <p><strong>Agent publication applies to this checkout.</strong> Suppose the team authorized the cache change before development. Once the agent verifies that change, it can promote the saved decision or proposal without a second approval.</p>
+        <pre><code>npx --no-install iperuranio publish CANDIDATE_ID</code></pre>
+        <p>MCP clients can call <code>memory_publish</code> with the same ID. Publication writes Markdown in the working tree. Commit the new decision and the removal of the pending file together, then push. Run <code>init</code> with either option set to <code>no</code> to disable it for future work.</p>
       </section>
 
       <section id="first-decision" aria-labelledby="first-heading">
@@ -94,7 +106,7 @@ npx --no-install iperuranio doctor</code></pre>
         <p>Try this sample in a test checkout. Save the choice and the reason someone else might need later.</p>
         <pre><code>npx --no-install iperuranio save "Reduce max-age to 5 minutes." \
   --reason "Product information stayed stale after updates." --ticket ABC-1250</code></pre>
-        <p><code>save</code> returns a private candidate ID. Substitute it below. Check the exact English text, then type <code>PUBLISH</code> in the review prompt to create the Markdown file in your working tree.</p>
+        <p><code>save</code> returns a candidate ID. Substitute it below. Check the exact English text, then type <code>PUBLISH</code> in the review prompt to create the Markdown file in your working tree.</p>
         <pre><code>npx --no-install iperuranio review CANDIDATE_ID
 npx --no-install iperuranio search ABC-1250</code></pre>
         <p>Commit the reviewed file under <code>.iperuranio/decisions/</code> and push the branch through your team’s normal review process. A teammate who pulls that commit can ask their agent why the cache lifetime changed. For later revisions, <code>history RECORD_ID</code> follows linked records.</p>
@@ -103,11 +115,11 @@ npx --no-install iperuranio search ABC-1250</code></pre>
       <section id="faq" aria-labelledby="faq-heading">
         <h2 id="faq-heading">Common questions</h2>
         <h3>Does iperuranio share our original chats?</h3>
-        <p>The shared archive contains reviewed Markdown records. Private candidates stay outside Git on the developer’s device. Capture filters common credentials and email addresses. The developer checks confidential details and whether the wording still reflects the conversation before publication. Everyone who can read the Git repository can read its committed decisions.</p>
+        <p>The shared archive contains reviewed Markdown records. By default, candidates stay on the developer’s device. Projects that enable shared pending summaries can commit those summaries before review. Capture filters common credentials and email addresses. The developer checks confidential details and whether the wording still reflects the conversation before publication. Everyone who can read the Git repository can read its committed decisions.</p>
         <h3>Can teammates discuss a decision in different languages?</h3>
         <p>Yes. The skill asks agents to draft records in English. Teams can also configure a local model for extraction and a second check against the source. During review, compare names of code symbols, quantities, conditions and uncertainties with the original discussion. Publish when the English record preserves the meaning.</p>
         <h3>Can our agents find each other’s work across branches?</h3>
-        <p>Each agent searches its local checkout. A teammate can retrieve a record once their branch contains the commit that added it. A private candidate ID belongs to its original checkout. Pass a reviewed record ID and commit to another agent when handing off a task.</p>
+        <p>Each agent searches its local checkout. A teammate can retrieve a record once their branch contains the commit that added it. A private candidate ID belongs to its original checkout. For a shared pending summary or a published decision, pass the ID and the commit that contains it.</p>
         <h3>How do I connect an MCP client?</h3>
         <p>Run <code>init</code> in the target checkout. Register the <code>command</code> and <code>args</code> from its <code>mcp</code> object as a local stdio server named <code>iperuranio</code>. Keep these machine-specific paths in the client’s local settings. The server provides tools for search, explanations, history, handoffs, challenges and staging candidates.</p>
         <h3>Will a decision survive an abandoned chat?</h3>

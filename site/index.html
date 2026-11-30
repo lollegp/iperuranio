@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#faf8f2">
   <title>iperuranio — Shared project memory for coding agents</title>
-  <meta name="description" content="Give coding agents access to the decisions behind your code. Review a decision once, commit it as Markdown, and let the next developer find it with any compatible agent.">
+  <meta name="description" content="Give coding agents access to the decisions behind your code. Share pending summaries and published decisions through Git so another agent can find the reasoning.">
   <link rel="canonical" href="https://lollegp.github.io/iperuranio/">
   <link rel="icon" href="assets/logo.png" type="image/png">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/instrument-serif.woff2">
@@ -88,8 +88,8 @@
     <section class="workflow"><div class="wrap section">
       <h2>How a decision gets into Git</h2>
       <div class="steps">
-        <div><h3>Draft in private</h3><p>A compatible hook stages a decision while the conversation happens. Agents can also stage it through the CLI or MCP.</p></div>
-        <div><h3>Review and commit</h3><p>A developer checks the English record for accuracy and sensitive details, then commits the Markdown alongside the code.</p></div>
+        <div><h3>Capture the reason</h3><p>Drafts start private by default. Enable shared pending summaries to let a teammate pick up a decision after pulling your branch.</p></div>
+        <div><h3>Publish the decision</h3><p>Review it yourself, or let an enabled agent publish after verifying work you approved before development. Commit and push the record with the code.</p></div>
         <div><h3>Pull and search</h3><p>A teammate pulls the branch and searches by ticket, file or symbol. The record shows the decision, its reason and any linked revision.</p></div>
       </div>
     </div></section>
