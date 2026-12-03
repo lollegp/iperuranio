@@ -1,190 +1,190 @@
-# <img src="https://raw.githubusercontent.com/lollegp/iperuranio/5b8441c113dd729e1a164788b02169e59b82f789/logo.png" width="44" height="44" alt=""> iperuranio
+<h1 align="center"><img src="https://raw.githubusercontent.com/lollegp/iperuranio/5b8441c113dd729e1a164788b02169e59b82f789/logo.png" width="40" height="40" alt=""> iperuranio</h1>
 
-**Shared memory for teams that build with coding agents.** Your team already shares the code through Git. The reason for a change can still live in one developer’s chat. With iperuranio, a developer can review that decision, commit it alongside the code and make it discoverable from a teammate’s next agent session.
+<p align="center"><strong>Give the next coding agent the reason behind a change.</strong></p>
 
-[Website and interactive demo](https://lollegp.github.io/iperuranio/) · [Installation guide](https://lollegp.github.io/iperuranio/guide/) · [Try it](#try-it) · [Agent skill](#use-iperuranio-as-an-agent-skill) · [Privacy](#what-leaves-the-chat) · [Benchmark](#search-benchmark)
+<p align="center">
+  <a href="https://www.npmjs.com/package/iperuranio"><img src="https://img.shields.io/npm/v/iperuranio?label=npm" alt="iperuranio version on npm"></a>
+  <a href="https://github.com/lollegp/iperuranio/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License"></a>
+  <a href="https://github.com/lollegp/iperuranio/actions/workflows/check.yml"><img src="https://github.com/lollegp/iperuranio/actions/workflows/check.yml/badge.svg?branch=main" alt="Project checks on main"></a>
+</p>
 
-![iperuranio. A single red triangle floats above overlapping impressions in blue and graphite, evoking the ideal Form and its material instances.](https://raw.githubusercontent.com/lollegp/iperuranio/5b8441c113dd729e1a164788b02169e59b82f789/docs/images/social-preview.jpg)
+<p align="center">
+  <a href="https://lollegp.github.io/iperuranio/">Interactive demo</a> ·
+  <a href="#quickstart">Quickstart</a> ·
+  <a href="#connect-your-agent">Agent setup</a> ·
+  <a href="#privacy-and-sharing">Privacy</a> ·
+  <a href="https://lollegp.github.io/iperuranio/guide/">Installation guide</a> ·
+  <a href="https://github.com/lollegp/iperuranio/releases">Releases</a>
+</p>
 
-## How the team shares memory
+<p align="center">
+  <img src="https://raw.githubusercontent.com/lollegp/iperuranio/main/docs/images/social-preview.jpg" width="820" alt="The iperuranio wordmark beside a red triangle floating above blue and graphite impressions.">
+</p>
 
-Every developer can contribute to the team’s iperuranio archive, one reviewed decision at a time. Ada’s conversations about caching, Sam’s about checkout and Jo’s about rendering all add to the history that travels with the branch.
+> “The ticket says we raised the cache lifetime to ten minutes. Why does the code say five?”
 
-![Ada, Sam and Jo each contribute reviewed records from private agent chats to the same iperuranio archive in Git. All three can ask their own agent about another developer’s decisions, reasons and rejected alternatives.](https://raw.githubusercontent.com/lollegp/iperuranio/5b8441c113dd729e1a164788b02169e59b82f789/docs/images/team-memory.jpg)
+Search the old ticket and iperuranio brings back the original decision: repeat requests were hitting the origin. Its `supersededBy` field points to the follow-up: product updates were staying stale. Both reasons are Markdown files in the repository. A teammate who pulls the branch can follow the same trail from another agent or a terminal.
 
-Take Sam’s checkout decision. After a timeout, a payment might already have succeeded. Sam and his agent considered retrying every request, then decided to require an idempotency key to avoid a duplicate charge. His reviewed record preserves all three pieces: **what they chose, why, and what they ruled out**.
+![Terminal demo showing a search for ABC-1234 and the later decision that replaced it.](https://raw.githubusercontent.com/lollegp/iperuranio/5b8441c113dd729e1a164788b02169e59b82f789/docs/images/cache-walkthrough.gif)
 
-Weeks later, Ada can ask her agent why checkout needs that key. Jo can ask which retry policy the team rejected. Once they pull the record, both can find the answer in their own checkout. Their next decisions can go back into the same archive. The original conversations stay private.
+## Quickstart
 
-## Try it
-
-Install the [runtime from npm](https://www.npmjs.com/package/iperuranio) for search, capture and review. Run these commands from a Git project with Node.js 24+ and a POSIX shell:
+From a Git checkout with Node.js 24+ and a POSIX shell, install the CLI and enroll the checkout. Press Enter at both prompts to keep the defaults on a fresh setup.
 
 ```sh
 npm install --save-dev iperuranio
 npx --no-install iperuranio init
 ```
 
-Plain `init` installs the runtime in the project and adds a memory workflow to `AGENTS.md`. Each developer enrolls their checkout. Choose the integration your agent can use:
-
-| Agent capability | Setup | What works |
-| --- | --- | --- |
-| Run shell commands | `iperuranio init` or `iperuranio init my-agent`. Point the agent at `AGENTS.md` if it uses a different instructions file. | Search, read history, stage decisions and handoffs through the project CLI. |
-| Launch a local stdio MCP server | Register the `command` and `args` in the `mcp` object printed by init as the server named `iperuranio`. Keep that machine-specific descriptor in the client's local settings. | Memory tools, including publication when enabled. The launcher stays bound to the chosen checkout even if the IDE starts it elsewhere. |
-| Installed hook adapter | Run `iperuranio init AGENT`, choosing `cursor`, `gemini-cli`, `codex`, `claude-code` or `copilot-cli`. Inspect the generated settings, restart the client and enable project trust. | Project MCP setup, skill and automatic capture on supported events. |
-| Read repository files only | Open the reviewed Markdown under `.iperuranio/decisions/` in the checkout. | Read shared decisions directly. |
-
-Use `npx --no-install iperuranio` for the installed local executable in the examples. CLI and MCP calls stage decisions when the agent invokes them. To capture messages independently of the agent's tool choices, use a native adapter or map the host’s events to the bridge below.
-
-<details>
-<summary>Connect a custom agent’s message events</summary>
-
-Enroll a stable name, for example `iperuranio init team-agent`. Have the host run `node .iperuranio/runtime/cli.ts hook team-agent message` from the checkout and write one JSON object per invocation to stdin:
-
-```json
-{"cwd":"/absolute/path/to/the/checkout","role":"user","text":"We decided to require an idempotency key for retries."}
-```
-
-Use `user` for a submitted prompt and `assistant` for the final response. Send the message at delivery time so capture can survive an abandoned chat. The bridge checks the enrolled project, applies the same privacy rules as the built-in adapters and ignores transcript paths. CLI-only and MCP-only hosts without message events rely on explicit tool calls. A host without shell, stdio MCP or file access needs its own integration.
-
-Cursor uses `beforeSubmitPrompt` and `afterAgentResponse` in single-root workspaces. Gemini CLI uses `BeforeAgent` and `AfterAgent`. These adapters process delivered messages; transcript replay remains specific to the original three adapters. [Cursor hooks](https://cursor.com/docs/hooks) · [Gemini CLI hooks](https://geminicli.com/docs/hooks/reference/)
-
-</details>
-
-<details>
-<summary>Save and find your first decision</summary>
+Save the first decision from the demo. The command prints a candidate ID.
 
 ```sh
 npx --no-install iperuranio save "Increase max-age from 2 to 10 minutes." \
   --reason "Reduce repeat requests to the origin." --ticket ABC-1234
+```
+
+Replace `CANDIDATE_ID` below with that ID. Review the English text in your terminal, then type `PUBLISH` to write the Markdown file. Here, publishing writes to your checkout. You choose when to commit and push it.
+
+```sh
 npx --no-install iperuranio review CANDIDATE_ID
 npx --no-install iperuranio search ABC-1234
 ```
 
-Replace `CANDIDATE_ID` with the ID from `save`. Check the English Markdown and type `PUBLISH` to write it to `.iperuranio/decisions/`. Commit and push the reviewed file with your next change so teammates can find it too.
+Commit the record under `.iperuranio/decisions/` with the change it explains. Each teammate runs `init` in their checkout to use the CLI. Anyone can open the Markdown directly on GitHub.
 
-</details>
+<p align="center">
+  <img src="https://raw.githubusercontent.com/lollegp/iperuranio/5b8441c113dd729e1a164788b02169e59b82f789/docs/images/team-memory.jpg" width="820" alt="Three developers share reviewed decisions through Git while their original conversations stay private.">
+</p>
 
-## Shared pending decisions and agent publication
+## Connect your agent
 
-Interactive `init` offers two choices. Both start off. To configure them without a prompt:
+| Your setup | How to connect |
+| --- | --- |
+| Codex, Claude Code, Copilot CLI, Cursor or Gemini CLI | Run `npx --no-install iperuranio init AGENT`. Use `codex`, `claude-code`, `copilot-cli`, `cursor` or `gemini-cli`. Inspect the generated settings, restart the client and enable project trust. This installs the skill, MCP configuration and capture hooks. |
+| An agent with shell access | Plain `init` adds instructions to `AGENTS.md`. Point the agent there if it reads a different instructions file. |
+| A client with stdio MCP support | Register the `command` and `args` from the `mcp` object printed by `init` as a local server named `iperuranio`. The paths are specific to your checkout. |
+| A file-only agent | Point it at `.iperuranio/decisions/` to read the records included in the branch. |
 
-```sh
-npx --no-install iperuranio init codex --shared-pending yes --agent-publish yes
-```
+### Install just the skill
 
-The first setting belongs to the project. Structured English summaries from agents or verified local extraction are stored as candidate JSON in the configured archive’s `pending/` directory. Commit and push them with the implementation. After pulling, teammates can list them with `pending`, find them in `search` (marked `pending`), inspect them with `show ID`, and run `review ID`. Raw conversation fragments and existing private drafts stay outside Git. Shared summaries are visible to Git readers before human review. The credential filter cannot detect all confidential details.
-
-The second setting belongs to this checkout. For work authorized before implementation, the agent stages a structured summary during development. Once it verifies that exact change, it calls `publish CANDIDATE_ID` or MCP `memory_publish`. A decision or proposal becomes a published Markdown decision. Include that file and the removal of the shared pending file in the same Git commit. Iperuranio does not commit or push automatically. Run init again with either option set to `no` to disable it for future operations.
-
-For example, a developer stages a summary for ABC-1250 and commits the pending file with their unfinished change. A colleague pulls the branch and runs:
-
-```sh
-npx --no-install iperuranio search ABC-1250
-npx --no-install iperuranio show CANDIDATE_ID
-```
-
-Use the pending ID returned by search. Once the authorized change is complete and verified, an enabled agent can run `npx --no-install iperuranio publish CANDIDATE_ID`. The command returns the published record ID for the next handoff.
-
-## Use iperuranio as an agent skill
-
-The [iperuranio skill on skills.sh](https://skills.sh/lollegp/iperuranio/iperuranio) teaches agents how to find decisions and hand work to a teammate. Run the installer in your project and select your coding agent:
+If the repository already contains reviewed decisions, an agent can use the skill to read them and pass record IDs between sessions.
 
 ```sh
 npx skills add lollegp/iperuranio --skill iperuranio
 ```
 
-The skill provides the multi-agent workflow and can read reviewed Markdown without the iperuranio runtime. If your project already has the iperuranio package installed, you can use its built-in installer instead:
+With the npm package installed, `npx --no-install iperuranio skill install` writes the project skill to `.agents/skills/iperuranio/SKILL.md`. Append a native agent ID to select its skill directory. Reload the agent’s skill list if needed. [Skill on skills.sh](https://skills.sh/lollegp/iperuranio/iperuranio)
 
-```sh
-npx --no-install iperuranio skill install
+Try asking your agent:
+
+> Find the cache decision for ABC-1234. Follow any replacement record, then give the reviewer its ID and the reason the team changed the timeout.
+
+<details>
+<summary>Capture messages from a custom host</summary>
+
+Enroll a name with `npx --no-install iperuranio init team-agent`. From the checkout, have the host run `node .iperuranio/runtime/cli.ts hook team-agent message` once per delivered message. Write a JSON object to stdin:
+
+```json
+{"cwd":"/absolute/path/to/the/checkout","role":"user","text":"We decided to require an idempotency key for retries."}
 ```
 
-This installs `.agents/skills/iperuranio/SKILL.md` in the repository. Pass the same host ID used by `init` (for example `skill install claude-code`) to select its project skill directory. A native `init` already installs the skill. A portable `init` puts the workflow in `AGENTS.md` for clients that use repository instructions. For agents with their own skill installer, import the `skills/iperuranio` directory from this package. Reload the agent's skill list if needed.
+Use `user` for a submitted prompt and `assistant` for the final response. The bridge checks enrollment, applies capture filters and ignores transcript paths. Shell and MCP integrations without host events capture only what the agent explicitly submits.
 
-Choose **skill only** to guide agents and consult existing reviewed Markdown. Choose **init** when you also want the runtime for search, private candidates, review and supported hooks. The skill installer changes only the project's skill file.
+Cursor uses `beforeSubmitPrompt` and `afterAgentResponse` in single-root workspaces. Gemini CLI uses `BeforeAgent` and `AfterAgent`. Codex, Claude Code and Copilot CLI can also replay eligible unread entries when the host retains a supported transcript.
 
-For example, give the coordinating agent this task:
+</details>
 
-> Use the iperuranio skill for ABC-1234. Find the current cache decision and pass its record ID to the implementation and review agents. Have the reviewer check the rationale against the branch and test results. Stage one handoff with the changed files, verified outcome and any open question for the next developer.
+## Privacy and sharing
 
-Workers can follow the same [workflow](skills/iperuranio/SKILL.md) directly when their host lacks skill discovery. The receiving agent can resolve a reviewed record ID in a checkout that contains the commit. Until then, pass authorized findings directly in the task handoff.
-
-## One ticket, two decisions
-
-> “Why did we pick ten minutes? I’m looking at the code and it says five.”
-
-In the sample project, the answer spans two tickets:
-
-| Ticket | Change | Recorded reason |
+| Where | What goes there | Who can read it |
 | --- | --- | --- |
-| `ABC-1234` | 2 min → 10 min | Reduce repeat requests to the origin. |
-| `ABC-1250` | 10 min → 5 min | Product information stayed stale after updates. |
+| `~/.local/state/iperuranio/<checkout-hash>/` | Private drafts and local review evidence | The local user. Drafts can contain sensitive text. |
+| `.iperuranio/decisions/` | Markdown records written after review under the default settings | Repository readers once you commit and share them. |
+| `.iperuranio/pending/` | Structured candidate summaries when shared pending is enabled | Repository readers once shared, **before human review**. |
 
-A search for the **old ticket** returns its rationale and a `supersededBy` ID. Follow that ID to read the second decision. This demo uses actual CLI results from a temporary checkout, condensed for readability.
+Hooks look for decision-related text in delivered messages up to 12,000 characters. The host controls transcript retention. Filters catch common credential formats and email addresses. During review, check names, confidential details and whether the English record preserves the original meaning.
 
-![CLI walkthrough. Search ABC-1234 to find the ten-minute decision. Follow its supersededBy ID to see why ABC-1250 reduced the timeout to five minutes.](https://raw.githubusercontent.com/lollegp/iperuranio/5b8441c113dd729e1a164788b02169e59b82f789/docs/images/cache-walkthrough.gif)
+### Hand off unfinished work
 
-## What leaves the chat?
+Two independent settings control how a team can share decisions. Both default to off.
 
-![Default workflow from private draft to developer review to a Markdown file shared through Git.](https://raw.githubusercontent.com/lollegp/iperuranio/5b8441c113dd729e1a164788b02169e59b82f789/docs/images/decision-flow.jpg)
+| Option | Scope | Effect |
+| --- | --- | --- |
+| `--shared-pending yes` | Project | Writes new structured English summaries to the archive’s `pending/` directory. Commit one with the work in progress. A teammate can pull it, find it with `search` or `pending`, and inspect it with `show ID`. Existing private drafts stay local. |
+| `--agent-publish yes` | This checkout | Lets an agent publish a staged decision for work authorized before implementation, after verifying the change. Use `publish ID` or MCP `memory_publish`. |
 
-Hooks look for decision-related text during a conversation, so you can close a chat without remembering a final save command. On the next session, iperuranio can replay unread entries if the host retained a supported transcript. Capture depends on the events the host delivers and currently handles messages up to 12,000 characters.
+For example, to share pending summaries while keeping publication under human review:
 
-By default, drafts live outside Git, under `~/.local/state/iperuranio/<checkout-hash>/`. They can contain sensitive material. The original transcript follows the coding agent’s own retention settings. Filters catch common credential formats and email addresses; the reviewer checks names, confidential details and whether the wording still reflects the discussion. Anyone with read access to the repository can read a committed record. Terminal approval assumes a trusted local user.
+```sh
+npx --no-install iperuranio init codex --shared-pending yes --agent-publish no
+```
+
+After review, commit the published Markdown and the removal of its shared pending file together. Run `init` again with either option set to `no` to disable it for future work.
+
+## CLI reference
+
+Run these commands after `npx --no-install iperuranio` or `node .iperuranio/runtime/cli.ts`.
+
+| Task | Command |
+| --- | --- |
+| Find decisions about a file | `search "render" --file src/List.tsx` |
+| Inspect a record or follow its history | `show RECORD_ID` · `history RECORD_ID` |
+| Stage a replacement | `save "Reduce max-age to 5 minutes." --supersedes RECORD_ID` |
+| Preserve a rejected alternative | `forget "Use a 30-minute cache" --reason "Updates stayed stale too long."` |
+| Resume a review | `pending`, then `review CANDIDATE_ID` |
+| Inspect checkout settings | `doctor` |
+
+Scripts can pipe a JSON object to `save --stdin` with fields such as `text`, `reason`, `source` and `ticket`. The local MCP server also supports handoffs and challenges.
+
+<details>
+<summary>Archive location, automatic cache records and local inference</summary>
+
+- **Archive location.** Pass `--history-dir docs/memory` on first initialization to store the archive elsewhere in the repository.
+- **Automatic cache records.** The opt-in `--auto-cache` rule can write a record for an explicit user sentence such as “Decision: change max-age from 2 to 10 minutes” or its Italian equivalent with integer values. Enable it only for information suitable for repository readers.
+- **Multilingual teams.** The agent skill asks for English drafts. Local search includes a small multilingual vocabulary. For broader extraction and query translation, pass `--model-port 8080` to `init`. This authorizes eligible private segments for a trusted local OpenAI-compatible chat completions server with model alias `local`. Disable logging and remote forwarding there. A second inference call checks extracted claims against the source. Failed extractions stay queued for `drain`.
+
+</details>
 
 ## Search benchmark
 
-In a checkout with **1,000 synthetic decisions**, a lookup for `ABC-1234` returned the original rationale and its replacement ID in **74 tokens**. The Markdown files contained 37,790 tokens altogether. The CLI read them locally and returned one match.
+In the recorded benchmark, a ticket lookup across **1,000 synthetic decisions** returned the original rationale and its replacement ID in **74 tokens**. Lexical search ranked the target first for five of seven queries with a known answer. The broad term `cache` returned other records, and the paraphrase `freshness window` found none.
 
-Lexical search ranked the intended record first for five of seven queries with a known target. A broad search for `cache` found three other cache decisions. The phrase `freshness window` missed entirely. An eighth query for an unknown symbol correctly returned an empty result.
-
-![CLI output tokens and retrieval outcomes for eight queries. Five found the target using 54 to 74 tokens. The generic cache query missed in 177 tokens.](https://raw.githubusercontent.com/lollegp/iperuranio/5b8441c113dd729e1a164788b02169e59b82f789/docs/images/search-benchmark.png)
-
-<details>
-<summary>Timings, archive sizes and reproduction steps</summary>
-
-| Synthetic records | Whole archive (tokens) | Successful response (median tokens) | CLI median | CLI p95 |
+| Records | Archive tokens | Median tokens per successful response | Median CLI time | p95 |
 | ---: | ---: | ---: | ---: | ---: |
 | 50 | 1,880 | 57 | 198 ms | 374 ms |
 | 250 | 9,440 | 57 | 208 ms | 223 ms |
 | 1,000 | 37,790 | 57 | 411 ms | 434 ms |
 
-Measured on one Apple M4 with Node 24.20.0 and local inference disabled. Each size includes 40 timed CLI calls after warm-up. Latency includes process startup. The token count uses `o200k_base` on the JSON response. Follow-up reads and agent messages cost extra. Run `npm ci` and `npm run benchmark` in the source checkout to repeat the experiment. [Method and fixtures](benchmark/search.mjs) · [Per-query measurements](benchmark/results.json)
+Measured on an Apple M4 with Node 24.20.0 and local inference disabled. Each size used 40 timed CLI calls after warm-up, including process startup. Token counts use `o200k_base` on the JSON response and exclude follow-up reads and agent messages. [Benchmark source](https://github.com/lollegp/iperuranio/blob/main/benchmark/search.mjs) · [Recorded results](https://github.com/lollegp/iperuranio/blob/main/benchmark/results.json)
 
-</details>
+## Development and releases
 
-## Configuration and commands
+From a source checkout:
 
-<details>
-<summary><strong>Multilingual teams and local inference</strong></summary>
+```sh
+npm ci
+npm run check       # Lint and test against temporary Git repositories
+npm run benchmark   # Reproduce the search measurements
+```
 
-Teams can discuss a change in their own language and review records in English. By default, hooks recognize decision-related phrases and the agent skill asks for structured English drafts. Local search includes a small multilingual vocabulary.
+### Cut a release
 
-For broader extraction and query translation, run a trusted offline server on your machine with an OpenAI-compatible chat completions endpoint and model alias `local`. Add `--model-port 8080` to `init`. This authorizes eligible private segments for that server. Disable logging and remote forwarding there. A second inference call checks the English claims against the source. The developer reviews the result for omissions and changes in meaning. Failed extraction stays queued for `iperuranio drain`.
+Keep user-facing changes under `## Unreleased` in the [changelog](https://github.com/lollegp/iperuranio/blob/main/CHANGELOG.md). When a release is ready, rename that heading to the exact next version (for example, `## 0.1.3`), add an empty `## Unreleased` above it and commit the changelog on `main`.
 
-</details>
+From the clean checkout, bump the version and push the commit with its tag:
 
-<details>
-<summary><strong>CLI, agent tools and storage options</strong></summary>
+```sh
+npm version patch
+git push --follow-tags origin main
+```
 
-Use these commands through `npx --no-install iperuranio` or the project-local `node .iperuranio/runtime/cli.ts`.
+Use `minor` or `major` for larger releases. Pushing the stable tag starts the workflow. It checks the package version, extracts that version’s changelog section, runs lint and tests, then creates the GitHub Release using those notes. The next job stages the same commit on npm. Approve the staged package with 2FA on npm to make it public.
 
-| Task | Command |
-| --- | --- |
-| Find a choice concerning a file | `search "render" --file src/List.tsx` |
-| Inspect a decision and its history | `show RECORD_ID` and `history RECORD_ID` |
-| Record why an alternative was discarded | `forget "Use a 30-minute cache" --reason "Updates stayed stale too long."` |
-| Replace an earlier choice | `save "Reduce max-age to 5 minutes." --supersedes RECORD_ID` |
-| Publish previously authorized, verified work from an enabled checkout | `publish CANDIDATE_ID` |
-| Return to an unfinished review | `pending` and `review CANDIDATE_ID` |
+For the initial setup, configure the npm trusted publisher for `lollegp/iperuranio` with workflow filename `publish.yml` and leave direct publishing unchecked. If staging fails, use **Re-run failed jobs** on the original Actions run.
 
-Agents can search, save candidates, retrieve handoffs and challenge a decision through the local MCP server. Scripts can pass JSON to `save --stdin` with fields such as `text`, `reason`, `source` and `ticket`. An empty result means the search found no matching record in this checkout.
 
-To change the archive location, pass `--history-dir docs/memory` on first initialization. One opt-in rule, `--auto-cache`, writes a record automatically for an explicit user sentence matching “Decision: change max-age from 2 to 10 minutes” or its Italian equivalent with integer values. Enable it only when that fact is suitable for everyone who can read the repository. Other free text stays pending until human review or explicit agent publication.
+## License
 
-</details>
+iperuranio is available under the [MIT License](https://github.com/lollegp/iperuranio/blob/main/LICENSE).
 
-## Development
-
-Run `npm ci` and `npm run check` from the iperuranio source checkout (`nvm use` selects Node 24). The check runs Oxlint and tests against temporary Git repositories and synthetic conversations. Hook delivery in a particular client version, IDE integration and translation quality with your model need testing in your environment.
+The project website bundles DM Sans and Instrument Serif under the SIL Open Font License 1.1. [DM Sans license](https://github.com/lollegp/iperuranio/blob/main/site/assets/fonts/dm-sans-LICENSE.txt) · [Instrument Serif license](https://github.com/lollegp/iperuranio/blob/main/site/assets/fonts/instrument-serif-LICENSE.txt)
